@@ -52,7 +52,7 @@ class Services:
         self.meta_config = WhatsAppConfig(
             access_token=settings.WHATSAPP_ACCESS_TOKEN, phone_number_id=settings.WHATSAPP_PHONE_NUMBER_ID,
             business_account_id=settings.WHATSAPP_BUSINESS_ACCOUNT_ID, app_secret=settings.WHATSAPP_APP_SECRET,
-            verify_token=settings.WHATSAPP_VERIFY_TOKEN, graph_version=settings.WHATSAPP_GRAPH_VERSION,
+            verify_token=settings.WHATSAPP_VERIFY_TOKEN, graph_version=settings.WHATSAPP_GRAPH_VERSION, api_base=settings.WHATSAPP_API_BASE,
             default_country_code=settings.WHATSAPP_DEFAULT_COUNTRY_CODE)
         self.db = Database(settings.DATABASE_URL)
         self.db.create_all()

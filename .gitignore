@@ -4,4 +4,4 @@ __pycache__/
 .venv/
 *.pyc
 web/node_modules/
-web/dist/
+# web/dist is committed on purpose: the server needs no Node.js to run.

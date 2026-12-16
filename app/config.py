@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     WHATSAPP_APP_SECRET: str = ""
     WHATSAPP_VERIFY_TOKEN: str = ""
     WHATSAPP_GRAPH_VERSION: str = "v26.0"
+    WHATSAPP_API_BASE: str = "https://graph.facebook.com"   # only changed for tests or a mock
     WHATSAPP_DEFAULT_COUNTRY_CODE: str = "968"
 
     # Forwarding to client apps

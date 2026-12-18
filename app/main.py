@@ -36,7 +36,19 @@ from .services.messenger import Messenger
 
 logger = logging.getLogger("wa.main")
 WEB = Path(__file__).resolve().parent.parent / "web" / "dist"
+# The dashboard is all our own files: scripts only from here; inline styles for small UI bits.
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+       "font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
+API_PREFIXES = ("v1/", "admin/", "webhooks/", "health")
+MAX_BODY = 1_000_000                       # bytes; Meta's webhooks and our API calls are far smaller
 
+
+
+def _too_big(length: str | None) -> bool:
+    try:
+        return int(length or 0) > MAX_BODY
+    except ValueError:
+        return True
 
 class Services:
     """Everything a request needs, built once at start-up."""
@@ -106,6 +118,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         rid = rid if rid.replace("-", "").isalnum() and len(rid) <= 64 else uuid.uuid4().hex[:12]
         token = request_id.set(rid)
         started = time.monotonic()
+        if _too_big(request.headers.get("content-length")):
+            request_id.reset(token)
+            return JSONResponse({"detail": "request too large"}, status_code=413)
         try:
             response = await call_next(request)
         except Exception:
@@ -115,6 +130,11 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         response.headers.setdefault("x-content-type-options", "nosniff")
         response.headers.setdefault("x-frame-options", "DENY")
         response.headers.setdefault("referrer-policy", "no-referrer")
+        response.headers.setdefault("permissions-policy", "camera=(), microphone=(), geolocation=()")
+        if not request.url.path.startswith(("/docs", "/openapi.json")):
+            response.headers.setdefault("content-security-policy", CSP)
+        if settings.production:
+            response.headers.setdefault("strict-transport-security", "max-age=31536000; includeSubDomains")
         if request.url.path.startswith(("/v1", "/admin/api", "/webhooks")):
             logger.info("request", extra={"event": {"method": request.method, "path": request.url.path,
                                                     "status": response.status_code,
@@ -144,6 +164,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     if WEB.is_dir():
         @app.get("/{path:path}", include_in_schema=False)
         def dashboard(path: str):
+            if path.startswith(API_PREFIXES):
+                return JSONResponse({"detail": "Not Found"}, status_code=404)
             file = (WEB / path).resolve()
             if path and file.is_file() and WEB in file.parents:
                 return FileResponse(file)

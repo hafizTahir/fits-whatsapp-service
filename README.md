@@ -30,3 +30,4 @@ Tests: `.venv\Scripts\pytest -q` (Meta and the apps are simulated; nothing is se
 - [API for FITS modules](docs/api.md)
 - [Connecting Meta](docs/setup-meta.md)
 - [Operations: logging, health, troubleshooting](docs/operations.md)
+- [Security: controls, scans, known limits](docs/security.md)
